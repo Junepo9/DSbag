@@ -1,8 +1,8 @@
-#include "a3ds.h"
+#include "dsbag.h"
 #include <cstdio>
 #include <fstream>
 #include <algorithm>
-namespace a3ds {
+namespace dsbag {
 static uint32_t rd32le(const uint8_t*p,size_t o){ uint32_t v=0; memcpy(&v,p+o,4); return v; }
 System::System(){ bus.cpu9=&cpu9; bus.cpu7=&cpu7; bus.g3d=&g3d; gpu.bus=&bus; gpu.g3d=&g3d; g3d.bus=&bus; }
 bool System::loadRom(const std::string& path){ std::ifstream f(path,std::ios::binary); if(!f) return false; f.seekg(0,std::ios::end); std::streamoff end=f.tellg(); if(end<0) return false; size_t n=(size_t)end; f.seekg(0); bus.rom.resize(n); if(n&&!f.read((char*)bus.rom.data(),n)) return false; reset(); return true; }
@@ -34,4 +34,4 @@ bool writePPM(const char* path,const uint16_t* fb256x192,bool sub){
   for(int y=0;y<192;y++) for(int x=0;x<256;x++){ uint8_t rgb[3]={0,0,0}; fwrite(rgb,1,3,f); }
   fclose(f); return true;
 }
-} // namespace a3ds
+} // namespace dsbag
