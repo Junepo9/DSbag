@@ -1,7 +1,7 @@
-#include "a3ds.h"
+#include "dsbag.h"
 #include <cmath>
 #include <algorithm>
-namespace a3ds {
+namespace dsbag {
 static void ident(float*m){ for(int i=0;i<16;i++) m[i]=(i%5==0)?1.f:0.f; }
 static void mulm(const float*a,const float*b,float*o){ float t[16]{}; for(int r=0;r<4;r++) for(int c=0;c<4;c++){ float s=0; for(int k=0;k<4;k++) s+=a[r*4+k]*b[k*4+c]; t[r*4+c]=s; } memcpy(o,t,sizeof(t)); }
 static void apply(const float*m,float x,float y,float z,float w,float* o){ o[0]=m[0]*x+m[1]*y+m[2]*z+m[3]*w; o[1]=m[4]*x+m[5]*y+m[6]*z+m[7]*w; o[2]=m[8]*x+m[9]*y+m[10]*z+m[11]*w; o[3]=m[12]*x+m[13]*y+m[14]*z+m[15]*w; }
@@ -99,4 +99,4 @@ void Gpu3D::render(){
     }
   }
 }
-} // namespace a3ds
+} // namespace dsbag
