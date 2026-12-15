@@ -1,5 +1,5 @@
-#include "a3ds.h"
-namespace a3ds {
+#include "dsbag.h"
+namespace dsbag {
 int modeIndex(uint32_t m){ switch(m){case 0x13:return 1;case 0x17:return 2;case 0x1B:return 3;case 0x12:return 4;case 0x11:return 5;default:return 0;} }
 static bool isFiq(uint32_t m){ return m==0x11; }
 uint32_t getReg(Cpu& c,int n){
@@ -138,4 +138,4 @@ int cpuStep(Cpu& c,Bus& b,int cycles){
   while(used<cycles && guard++<4000000){ int n = c.thumb()? stepThumb(c,b): stepArm(c,b); if(n<=0) n=1; used+=n; c.cycles+=(uint64_t)n; }
   return used;
 }
-} // namespace a3ds
+} // namespace dsbag
