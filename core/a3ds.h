@@ -9,16 +9,18 @@
 #include <string>
 namespace a3ds {
 struct Bus;
+struct Cpu;
+struct Gpu2D;
 struct Gpu3D;
 struct Cpu {
   uint32_t r[16]{};
   uint32_t cpsr = 0xD3;
-  uint32_t spsr[6]{};              // USR SVC ABT UND IRQ FIQ (index: mode>>3 clamped)
-  uint32_t bk13[6]{}, bk14[6]{};   // banked SP/LR per mode
-  uint32_t bk8[7]{};               // FIQ banked r8..r14
+  uint32_t spsr[6]{};
+  uint32_t bk13[6]{}, bk14[6]{};
+  uint32_t bk8[7]{};
   uint64_t cycles = 0;
-  std::vector<uint32_t> cache;     // predecode cache (cpu.cpp)
-  std::array<uint8_t, 1 << 20> tag{}; // valid tags, cleared on write
+  std::vector<uint32_t> cache;
+  std::array<uint8_t, 1 << 20> tag{};
   bool thumb() const { return (cpsr >> 5) & 1u; }
   uint32_t mode() const { return cpsr & 0x1Fu; }
 };
@@ -28,15 +30,12 @@ uint32_t getSP(Cpu& c); void setSP(Cpu& c, uint32_t v);
 uint32_t getLR(Cpu& c); void setLR(Cpu& c, uint32_t v);
 uint32_t getSPSR(Cpu& c); void setSPSR(Cpu& c, uint32_t v);
 uint32_t getReg(Cpu& c, int n); void setReg(Cpu& c, int n, uint32_t v);
-
 enum Key : uint16_t { KEY_A=1<<0, KEY_B=1<<1, KEY_SELECT=1<<2, KEY_START=1<<3,
   KEY_RIGHT=1<<4, KEY_LEFT=1<<5, KEY_UP=1<<6, KEY_DOWN=1<<7,
   KEY_R=1<<8, KEY_L=1<<9, KEY_X=1<<10, KEY_Y=1<<11, KEY_TOUCH=1<<12 };
-
 struct Bus {
   Cpu *cpu9 = nullptr, *cpu7 = nullptr;
   Gpu3D* g3d = nullptr;
-  void (*g3dHook)(Bus*, uint32_t, uint32_t) = nullptr;
   std::array<uint8_t,0x4000> itcm{}, dtcm{};
   std::array<uint8_t,0x400000> mainRam{};
   std::array<uint8_t,0x10000> wram{}, iwram{};
@@ -53,17 +52,15 @@ struct Bus {
   Timer t9[4]{}, t7[4]{};
   uint32_t ipcSync = 0;
   uint8_t wramShare = 2;
-  uint16_t busKey() const { return keyHeld; }
+  uint32_t busKey() const { return keyHeld; }
   uint32_t rtcRead();
   uint8_t* vramPtr(uint32_t addr);
-  const uint8_t* vramPtrC(uint32_t addr) const { return const_cast<Bus*>(this)->vramPtr(addr); }
   uint8_t  read8(Cpu* c, uint32_t a); uint16_t read16(Cpu* c, uint32_t a); uint32_t read32(Cpu* c, uint32_t a);
   void write8(Cpu* c, uint32_t a, uint8_t v); void write16(Cpu* c, uint32_t a, uint16_t v); void write32(Cpu* c, uint32_t a, uint32_t v);
   uint32_t ioRead32(Cpu* c, uint32_t off); void ioWrite32(Cpu* c, uint32_t off, uint32_t v);
   void tickTimers(int cyc, bool is9); void raiseIrq(bool is9, int bit);
   void serviceIrq(Cpu& c, bool is9);
 };
-
 struct Gpu2D {
   Bus* bus = nullptr; Gpu3D* g3d = nullptr;
   std::array<uint16_t,256*192> fb0{}, fb1{};
@@ -72,7 +69,6 @@ struct Gpu2D {
   void renderEngine(int eng);
   void render();
 };
-
 struct Gpu3D {
   Bus* bus = nullptr;
   std::array<uint32_t,0x1000> geom{};
@@ -94,7 +90,7 @@ struct Gpu3D {
   int gxState = 0; uint32_t gxCmd = 0; int gxParamsLeft = 0; uint32_t gxParams[16]{}; int gxGot = 0;
   bool gxError = false;
   void reset();
-  void writeReg(uint32_t off, uint32_t v); // off = IO offset (0x400-based GX area handled by bus)
+  void writeReg(uint32_t off, uint32_t v);
   void gxFifoWrite(uint32_t v);
   void gxExecute(uint32_t cmd, const uint32_t* p, int n);
   void pushVert(float x, float y, float z);
@@ -102,7 +98,6 @@ struct Gpu3D {
   void render();
   void swap();
 };
-
 struct System {
   Bus bus; Cpu cpu9, cpu7; Gpu2D gpu; Gpu3D g3d;
   static constexpr uint64_t CYCLES_PER_FRAME = 33513921ULL / 60;
