@@ -1,8 +1,8 @@
-// JNI bridge for DSbag Android frontend. Kept intentionally tiny:
-// Java owns the SurfaceView/UI; this file owns one dsbag::System instance.
+// JNI bridge for DSbag Android frontend.
 #include "../core/dsbag.h"
 #include <jni.h>
 #include <cstring>
+#include <memory>
 #include <mutex>
 static dsbag::System* g_sys = nullptr;
 static std::mutex g_mu;
