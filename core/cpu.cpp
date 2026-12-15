@@ -115,7 +115,6 @@ static int stepThumb(Cpu& c,Bus& b){
     else if(opc==1) setReg(c,rd,getReg(c,rm));
     else if(opc==2){ doBX(c,getReg(c,rm)); return 3; }
     if(rd==15) return 3; return 1; }
-  if(t<0x5000){ int rd=(t>>8)&7; bool isSP=((t>>11)&1)!=0; uint32_t cur = isSP? (getReg(c,13)+((t&0xFF)*4)) : getReg(c,rd); (void)isSP; setReg(c,rd,cur); return 1; }
   if(t<0x6000){ bool L=((t>>11)&1)!=0; int rm=(t>>6)&7, rb=(t>>3)&7, rd=t&7; uint32_t addr=getReg(c,rb)+(uint32_t)(rm*4); if(L) setReg(c,rd,b.read32(&c,addr)); else b.write32(&c,addr,getReg(c,rd)); return 2; }
   if(t<0x7000){ bool L=((t>>11)&1)!=0; int imm=((t>>6)&0x1F)*4; int rb=(t>>3)&7, rd=t&7; uint32_t addr=getReg(c,rb)+(uint32_t)imm; if(L) setReg(c,rd,b.read32(&c,addr)); else b.write32(&c,addr,getReg(c,rd)); return 2; }
   if(t<0x8000){ bool B=((t>>12)&1)!=0; bool L=((t>>11)&1)!=0; int imm=(t>>6)&0x1F; int rb=(t>>3)&7, rd=t&7; uint32_t addr=getReg(c,rb)+(uint32_t)imm; if(B){ if(L) setReg(c,rd,b.read8(&c,addr)); else b.write8(&c,addr,(uint8_t)getReg(c,rd)); } else { if(L) setReg(c,rd,b.read16(&c,addr)); else b.write16(&c,addr,(uint16_t)getReg(c,rd)); } return 2; }
