@@ -3,7 +3,7 @@
 > **Goal:** boot and play Nintendo DS homebrew (and many 2D games) on a **Redmi A3-class phone** (MediaTek Helio G36, 3 GB RAM) — the kind of device most emulators ignore.
 > Note: this is a **DS** (dual-screen, 2004) emulator, not a 3DS emulator.
 
-[![CI](https://github.com/Junepo9/a3ds/actions/workflows/ci.yml/badge.svg)](https://github.com/Junepo9/a3ds/actions/workflows/ci.yml)
+[![CI](https://github.com/Junepo9/DSbag/actions/workflows/ci.yml/badge.svg)](https://github.com/Junepo9/DSbag/actions/workflows/ci.yml)
 
 Pure **C++17, zero dependencies**. No JIT, no translation buffers, no heap churn in the hot loop. Total core RAM is ~10 MiB, so it coexists happily with Android itself on a 3 GB device.
 
