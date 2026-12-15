@@ -1,5 +1,5 @@
-#include "a3ds.h"
-namespace a3ds {
+#include "dsbag.h"
+namespace dsbag {
 static const uint32_t PAL_OFF[2][2] = {{0x9C000,0x9C200},{0x9C400,0x9C600}};
 static const uint32_t OAM_OFF[2] = {0x9C800, 0x9CC00};
 static uint16_t rd16v(const Bus& b,uint32_t o){ uint16_t v=0; if(o+1<0xA0000) memcpy(&v,&b.vram[o],2); return v; }
@@ -27,7 +27,7 @@ void Gpu2D::renderEngine(int eng){
       int pri=(int)(cnt&3);
       int charBase=(int)(((cnt>>2)&0x1F)*0x4000);
       uint32_t mapBase=(uint32_t)(((cnt>>8)&0x1F)*0x800);
-      int pal256 = (int)((cnt>>13)&1); // bit13: 256-colour (text) / extended palette flag approx
+      int pal256 = (int)((cnt>>13)&1);
       int hofs=(int)(ioReg(b,eng,0x010+(uint32_t)bg*2)&0x1FF);
       int vofs=(int)((ioReg(b,eng,0x010+(uint32_t)bg*2)>>16)&0x1FF);
       bool aff = ((cnt>>13)&3)==1;
@@ -42,7 +42,6 @@ void Gpu2D::renderEngine(int eng){
             blendPx(bg,pri,pal555(b,eng,0,palBank*16+pixIdx),out,x,y);
           } }
       } else if(!aff && pal256){
-        // 256-colour text: tile = 64 bytes (8x8x8bpp), palette index 0..255 direct
         for(int y=0;y<192;y++){ int sy=(y+vofs)&0x1FF; int tileY=sy>>3, fineY=sy&7;
           for(int x=0;x<256;x++){ int sx=(x+hofs)&0x1FF; int tileX=sx>>3, fineX=sx&7;
             uint32_t mapOff=mapBase+(uint32_t)(tileY*32+tileX)*2; if(mapOff+1>=0xA0000) continue;
@@ -80,4 +79,4 @@ void Gpu2D::renderEngine(int eng){
     }
   }
 }
-} // namespace a3ds
+} // namespace dsbag
