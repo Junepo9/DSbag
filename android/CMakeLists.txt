@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.22)
+project(dsbag_native)
+set(CMAKE_CXX_STANDARD 17)
+add_compile_options(-O2 -fno-exceptions -fno-rtti)
+add_library(dsbag_core STATIC ../core/bus.cpp ../core/cpu.cpp ../core/gpu2d.cpp ../core/gpu3d.cpp ../core/system.cpp)
+target_include_directories(dsbag_core PUBLIC ../core)
+add_library(dsbag SHARED jni_bridge.cpp)
+target_link_libraries(dsbag PRIVATE dsbag_core log)
