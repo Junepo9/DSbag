@@ -16,4 +16,4 @@ android {
     externalNativeBuild { cmake { path file('../../CMakeLists.txt'); version '3.22.1' } }
     packaging { resources { excludes += ['/META-INF/{AL2.0,LGPL2.1}'] } }
 }
-dependencies { implementation 'androidx.appcompat:appcompat:1.6.1' }
+dependencies { }
