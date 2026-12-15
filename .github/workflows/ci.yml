@@ -12,7 +12,7 @@ jobs:
       - name: Smoke test
         run: |
           python3 test/make_test_rom.py build/test_text.nds
-          ./build/a3ds-headless build/test_text.nds --frames 60 --out build/shot.ppm
+          ./build/dsbag-headless build/test_text.nds --frames 60 --out build/shot.ppm
           ls -lh build/shot.ppm
       - name: Upload screenshot
         uses: actions/upload-artifact@v4
