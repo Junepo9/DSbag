@@ -1,5 +1,5 @@
-#include "a3ds.h"
-namespace a3ds {
+#include "dsbag.h"
+namespace dsbag {
 uint8_t* Bus::vramPtr(uint32_t addr){
   uint32_t a = addr & 0x1FFFFF;
   if (a < 0x20000) return &vram[a];
@@ -20,6 +20,7 @@ uint32_t Bus::ioRead32(Cpu* c, uint32_t off){
   if (!is9 && o == 0x180) return (uint32_t)(~(uint32_t)keyHeld & 0x3FFu);
   if (is9 && o >= 0x100 && o < 0x110) return 0x80000000u;
   if (is9 && o >= 0x300 && o < 0x310) return rtcRead();
+  if (o == 0x004) return (uint32_t)vcount;
   return R[o >> 2];
 }
 void Bus::ioWrite32(Cpu* c, uint32_t off, uint32_t v){
@@ -28,7 +29,6 @@ void Bus::ioWrite32(Cpu* c, uint32_t off, uint32_t v){
   uint32_t o = off & 0x3FF;
   if (o < 0x400) R[o >> 2] = v;
   if (is9 && o >= 0x300 && o < 0x310) { rtcReg = (uint8_t)v; rtcCmd = v; }
-  // VRAMCNT_A..I at 0x240..0x248 (byte regs): stored in io[]; render uses defaults (documented).
   if (is9 && o >= 0x100 && o <= 0x10F) {
     int t = (o - 0x100) >> 2; if (t < 0) t = 0; if (t > 3) t = 3;
     uint32_t base = 0x100 + (uint32_t)t*4;
@@ -79,11 +79,8 @@ void Bus::serviceIrq(Cpu& c, bool is9){
 uint8_t Bus::read8(Cpu* c, uint32_t a){
   bool is9 = (c == cpu9);
   if (a >= 0x02000000u && a < 0x02400000u) return mainRam[a - 0x02000000u];
-  // Shared WRAM 64K @03000000, mirrored every 128K within 03000000-037FFFFF
   if (a >= 0x03000000u && a < 0x03800000u) return wram[(a - 0x03000000u) & 0xFFFF];
   if (a >= 0x04000000u && a < 0x04001000u) { uint32_t v = ioRead32(c, a & ~3u); return (uint8_t)(v >> ((a & 3) * 8)); }
-  // Palette RAM @05000000 (1K main BG,1K main OBJ,1K sub BG,1K sub OBJ) and OAM @07000000 (1K x2)
-  // stored in tail of vram[] image (gpu2d PAL_OFF/OAM_OFF match these offsets).
   if (is9 && a >= 0x05000000u && a < 0x05001000u) return vram[0x9C000 + (a - 0x05000000u)];
   if (is9 && a >= 0x07000000u && a < 0x07000800u) return vram[0x9C800 + (a - 0x07000000u)];
   if (is9 && a >= 0x06000000u && a < 0x07000000u) return *vramPtr(a);
@@ -112,4 +109,4 @@ void Bus::write32(Cpu* c, uint32_t a, uint32_t v){
   if (c == cpu9 && a == 0x04000400u) { if (g3d) g3d->gxFifoWrite(v); return; }
   write16(c,a,(uint16_t)v); write16(c,a+2,(uint16_t)(v>>16));
 }
-} // namespace a3ds
+} // namespace dsbag
