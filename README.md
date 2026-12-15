@@ -1,6 +1,7 @@
-# a3ds — a tiny DS emulator that runs on very low-end phones
+# DSbag — a tiny DS emulator that runs on very low-end phones
 
 > **Goal:** boot and play Nintendo DS homebrew (and many 2D games) on a **Redmi A3-class phone** (MediaTek Helio G36, 3 GB RAM) — the kind of device most emulators ignore.
+> Note: this is a **DS** (dual-screen, 2004) emulator, not a 3DS emulator.
 
 [![CI](https://github.com/Junepo9/a3ds/actions/workflows/ci.yml/badge.svg)](https://github.com/Junepo9/a3ds/actions/workflows/ci.yml)
 
@@ -54,7 +55,7 @@ This is a **bootable 2D core with a basic 3D path**, not a finished commercial-g
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j4
 python3 test/make_test_rom.py build/test_text.nds
-./build/a3ds-headless build/test_text.nds --frames 60 --out shot.ppm
+./build/dsbag-headless build/test_text.nds --frames 60 --out shot.ppm
 ```
 
 The headless tool boots a ROM, runs N frames, dumps the top screen as a PPM image, and prints cycle counts + effective FPS. Every push runs this in GitHub Actions and uploads `shot.ppm` as an artifact — use it to eyeball progress without a phone.
@@ -62,14 +63,14 @@ The headless tool boots a ROM, runs N frames, dumps the top screen as a PPM imag
 ### Try your own ROM
 
 ```sh
-./build/a3ds-headless path/to/game.nds --frames 600 --out shot.ppm
+./build/dsbag-headless path/to/game.nds --frames 600 --out shot.ppm
 ```
 
 You must supply your own legally-dumped ROMs. No ROMs or BIOS files are included or ever will be.
 
 ### Android (planned)
 
-The core is frontend-agnostic: `a3ds::System` exposes `framebuffer()` / `subFramebuffer()` (RGB555) plus `setKeys()` / `setTouch()`. The intended Android frontend is a thin NDK `SurfaceView` app that blits those buffers and forwards touch input — no emulator changes needed. Contributions welcome.
+The core is frontend-agnostic: `dsbag::System` exposes `framebuffer()` / `subFramebuffer()` (RGB555) plus `setKeys()` / `setTouch()`. The intended Android frontend is a thin NDK `SurfaceView` app that blits those buffers and forwards touch input — no emulator changes needed. Contributions welcome.
 
 ---
 
@@ -89,7 +90,7 @@ The core is frontend-agnostic: `a3ds::System` exposes `framebuffer()` / `subFram
               └───────────────┘  └───────────────┘
 ```
 
-- `core/a3ds.h` — public API (CPU, Bus, GPU2D, GPU3D, System)
+- `core/dsbag.h` — public API (CPU, Bus, GPU2D, GPU3D, System)
 - `core/cpu.cpp` — ARM + Thumb interpreter, banked registers, flags/shifter
 - `core/bus.cpp` — DS memory map, VRAM bank windows, IO registers, timers, IRQ service, cart window, RTC stub
 - `core/gpu2d.cpp` — both 2D engines: text BGs, affine BGs, OBJ sprites & palettes
@@ -125,4 +126,4 @@ Original code written from publicly documented hardware references (GBATEK). No 
 
 ## License
 
-MIT — see `LICENSE` (add one if missing; contributions fix this).
+MIT — see `LICENSE`.
