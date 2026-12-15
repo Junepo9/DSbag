@@ -1,6 +1,5 @@
 #include "a3ds.h"
 namespace a3ds {
-static bool condPass(Cpu& c,uint32_t cond);
 int modeIndex(uint32_t m){ switch(m){case 0x13:return 1;case 0x17:return 2;case 0x1B:return 3;case 0x12:return 4;case 0x11:return 5;default:return 0;} }
 static bool isFiq(uint32_t m){ return m==0x11; }
 uint32_t getReg(Cpu& c,int n){
@@ -80,7 +79,7 @@ static int stepArm(Cpu& c,Bus& b){
   }
   if(op==6){
     if((insn&0x0FB00000u)==0x01000000u){ bool R=((insn>>22)&1)!=0; int rd=(insn>>12)&0xF; setReg(c,rd, R? getSPSR(c): c.cpsr); return 1; }
-    if((insn&0x0FB00000u)==0x01200000u){ bool R=((insn>>22)&1)!=0; bool carry=false; uint32_t v=shifter(c,insn,carry); (void)carry; uint32_t mask=0; if(insn&0x10000) mask|=0xF0000000u; if(insn&0x20000) mask|=0x0F000000u; if(insn&0x40000) mask|=0x00FF0000u; if(insn&0x80000) mask|=0x0000FF00u; if(R){ setSPSR(c,(getSPSR(c)&~mask)|(v&mask)); } else { c.cpsr=(c.cpsr&~mask)|(v&mask); } return 1; }
+    if((insn&0x0FF00000u)==0x01200000u){ bool R=((insn>>22)&1)!=0; bool carry=false; uint32_t v=shifter(c,insn,carry); (void)carry; uint32_t mask=0; if(insn&0x10000) mask|=0xF0000000u; if(insn&0x20000) mask|=0x0F000000u; if(insn&0x40000) mask|=0x00FF0000u; if(insn&0x80000) mask|=0x0000FF00u; if(R){ setSPSR(c,(getSPSR(c)&~mask)|(v&mask)); } else { c.cpsr=(c.cpsr&~mask)|(v&mask); } return 1; }
     return 1;
   }
   if(op==7){ return 1; }
@@ -116,23 +115,23 @@ static int stepThumb(Cpu& c,Bus& b){
     else if(opc==1) setReg(c,rd,getReg(c,rm));
     else if(opc==2){ doBX(c,getReg(c,rm)); return 3; }
     if(rd==15) return 3; return 1; }
-  if(t<0x5000){ int rd=(t>>8)&7; uint32_t imm=(t&0xFF)*4; uint32_t cur = ((t>>11)&1)? getReg(c,13): getReg(c,rd); setReg(c,rd,cur+imm); return 1; }
+  if(t<0x5000){ int rd=(t>>8)&7; bool isSP=((t>>11)&1)!=0; uint32_t cur = isSP? (getReg(c,13)+((t&0xFF)*4)) : getReg(c,rd); (void)isSP; setReg(c,rd,cur); return 1; }
   if(t<0x6000){ bool L=((t>>11)&1)!=0; int rm=(t>>6)&7, rb=(t>>3)&7, rd=t&7; uint32_t addr=getReg(c,rb)+(uint32_t)(rm*4); if(L) setReg(c,rd,b.read32(&c,addr)); else b.write32(&c,addr,getReg(c,rd)); return 2; }
   if(t<0x7000){ bool L=((t>>11)&1)!=0; int imm=((t>>6)&0x1F)*4; int rb=(t>>3)&7, rd=t&7; uint32_t addr=getReg(c,rb)+(uint32_t)imm; if(L) setReg(c,rd,b.read32(&c,addr)); else b.write32(&c,addr,getReg(c,rd)); return 2; }
   if(t<0x8000){ bool B=((t>>12)&1)!=0; bool L=((t>>11)&1)!=0; int imm=(t>>6)&0x1F; int rb=(t>>3)&7, rd=t&7; uint32_t addr=getReg(c,rb)+(uint32_t)imm; if(B){ if(L) setReg(c,rd,b.read8(&c,addr)); else b.write8(&c,addr,(uint8_t)getReg(c,rd)); } else { if(L) setReg(c,rd,b.read16(&c,addr)); else b.write16(&c,addr,(uint16_t)getReg(c,rd)); } return 2; }
   if(t<0x9000){ bool L=((t>>11)&1)!=0; int rd=(t>>8)&7; uint32_t addr=getReg(c,13)+((t&0xFF)*4); if(L) setReg(c,rd,b.read32(&c,addr)); else b.write32(&c,addr,getReg(c,rd)); return 2; }
   if(t<0xA000){ bool sp=((t>>11)&1)!=0; int rd=(t>>8)&7; uint32_t base= sp? getReg(c,13) : ((pc+4)&~3u); setReg(c,rd, base+((t&0xFF)*4)); return 1; }
   if(t<0xB000){
-    if((t&0xFF00)==0xB000){ bool sub=((t>>7)&1)!=0; setReg(c,13, getReg(c,13) + (sub? (uint32_t)-((int)(t&0x7F)*4) : (uint32_t)((t&0x7F)*4))); return 1; }
-    if((t&0xFE00)==0xB400){ bool M=((t>>8)&1)!=0; uint32_t sp=getReg(c,13); int cnt=0; for(int i=0;i<8;i++){ if((t>>i)&1){ sp-=4; b.write32(&c,sp,getReg(c,i)); cnt++; } } if(M){ sp-=4; b.write32(&c,sp,getReg(c,14)); cnt++; } setReg(c,13,sp); return 2+cnt; }
-    if((t&0xFE00)==0xBC00){ bool P=((t>>8)&1)!=0; uint32_t sp=getReg(c,13); uint32_t pcv=0; bool has=false; for(int i=0;i<8;i++){ if((t>>i)&1){ sp+=4; setReg(c,i,b.read32(&c,sp-4)); } } if(P){ sp+=4; pcv=b.read32(&c,sp-4); has=true; } setReg(c,13,sp); if(has) doBX(c,pcv); return 3; }
+    if((t&0xFF00)==0xB000){ bool sub=((t>>7)&1)!=0; if(sub) setReg(c,13, getReg(c,13) - (uint32_t)((t&0x7F)*4)); else setReg(c,13, getReg(c,13) + (uint32_t)((t&0x7F)*4)); return 1; }
+    if((t&0xFE00)==0xB400){ bool M=((t>>8)&1)!=0; uint32_t sp=getReg(c,13); int cnt=0; for(int i=7;i>=0;i--){ if((t>>i)&1){ sp-=4; b.write32(&c,sp,getReg(c,i)); cnt++; } } if(M){ sp-=4; b.write32(&c,sp,getReg(c,14)); cnt++; } setReg(c,13,sp); return 2+cnt; }
+    if((t&0xFE00)==0xBC00){ bool P=((t>>8)&1)!=0; uint32_t sp=getReg(c,13); uint32_t pcv=0; bool has=false; for(int i=0;i<8;i++){ if((t>>i)&1){ setReg(c,i,b.read32(&c,sp)); sp+=4; } } if(P){ pcv=b.read32(&c,sp); sp+=4; has=true; } setReg(c,13,sp); if(has) doBX(c,pcv); return 3; }
     if((t&0xFF00)==0xDF00){ setMode(c,0x13); setSPSR(c,c.cpsr); setLR(c,getReg(c,15)); c.cpsr|=0x80; c.cpsr&=~0x20u; c.r[15]=0x08; return 4; }
     return 1;
   }
   if(t<0xC000){ bool L=((t>>11)&1)!=0; int rb=(t>>8)&7; uint32_t addr=getReg(c,rb); int cnt=0; if(L){ for(int i=0;i<8;i++) if((t>>i)&1){ setReg(c,i,b.read32(&c,addr)); addr+=4; cnt++; } setReg(c,rb,addr); } else { for(int i=0;i<8;i++) if((t>>i)&1){ b.write32(&c,addr,getReg(c,i)); addr+=4; cnt++; } setReg(c,rb,addr); } return 2+cnt; }
   if(t<0xE000){ uint32_t cond=(t>>8)&0xF; if(cond==14) return 1; if(cond!=15 && condPass(c,cond)) { int32_t off=(int8_t)(t&0xFF); c.r[15]= ((pc+4)&~3u) + (uint32_t)(off<<1); return 3; } return 1; }
   if(t<0xF800){ int32_t off=(int32_t)(((t&0x7FF)<<21)>>21); c.r[15]= ((pc+4)&~3u) + (uint32_t)(off<<1); return 3; }
-  { uint32_t hi=t&0x7FF; uint16_t t2=(uint16_t)b.read16(&c,pc+2); c.r[15]+=2; int32_t off=(int32_t)(hi<<12); if(hi&0x400) off|=(int32_t)0xFFFFF000u; int32_t off2=t2&0x7FF; uint32_t base=(pc+4)&~3u; uint32_t target=base+(uint32_t)(off<<1)+(uint32_t)(off2<<1); setReg(c,14,((pc+4)&~1u)|1); if(hi&0x800){ c.r[15]=target&~3u; c.cpsr&=~0x20u; } else { c.cpsr|=0x20u; c.r[15]=target&~1u; } return 3; }
+  { uint16_t t2=(uint16_t)b.read16(&c,pc+2); c.r[15]+=2; uint32_t base=(pc+4)&~3u; int32_t hiOff=(int32_t)((int32_t)(t&0x7FF)<<21)>>21; int32_t loOff=(int32_t)(t2&0x7FF); uint32_t target=base+(uint32_t)(hiOff<<12)+(uint32_t)(loOff<<1); setReg(c,14,((pc+4)&~1u)|1); if(t&0x800){ c.r[15]=target&~3u; c.cpsr&=~0x20u; } else { c.cpsr|=0x20u; c.r[15]=target&~1u; } return 3; }
 }
 int cpuStep(Cpu& c,Bus& b,int cycles){
   if(cycles<=0) return 0; int used=0; int guard=0;
