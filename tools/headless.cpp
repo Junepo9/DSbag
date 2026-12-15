@@ -7,7 +7,7 @@ int main(int argc,char**argv){
   if(argc<2){ fprintf(stderr,"usage: a3ds-headless <rom.nds> [--frames N] [--out file.ppm]\n"); return 2; }
   const char* rom=argv[1]; int frames=60; const char* out="out.ppm";
   for(int i=2;i<argc;i++){ if(!strcmp(argv[i],"--frames")&&i+1<argc) frames=atoi(argv[++i]); else if(!strcmp(argv[i],"--out")&&i+1<argc) out=argv[++i]; }
-  a3ds::System sys;
+  static a3ds::System sys; // ~7MB: static storage, NOT stack (default stack is 8MB)
   if(!sys.loadRom(rom)){ fprintf(stderr,"failed to load %s\n",rom); return 1; }
   auto t0=std::chrono::steady_clock::now();
   for(int i=0;i<frames;i++) sys.runFrame();
