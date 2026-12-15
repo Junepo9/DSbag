@@ -1,13 +1,14 @@
 #pragma once
-// a3ds - tiny Nintendo DS emulator core for very low-end devices (Redmi A3 class).
+// DSbag - tiny Nintendo DS emulator core for very low-end devices (Redmi A3 class).
 // Pure C++17, zero dependencies. See README.md for design + roadmap.
+// NOTE: DSbag emulates the Nintendo DS (dual-screen), NOT the Nintendo 3DS.
 #include <cstdint>
 #include <cstddef>
 #include <cstring>
 #include <array>
 #include <vector>
 #include <string>
-namespace a3ds {
+namespace dsbag {
 struct Bus;
 struct Cpu;
 struct Gpu2D;
@@ -115,4 +116,6 @@ struct System {
 };
 int cpuStep(Cpu& c, Bus& b, int cycles);
 bool writePPM(const char* path, const uint16_t* fb, bool sub);
-} // namespace a3ds
+} // namespace dsbag
+// Back-compat alias so old #include "a3ds.h" code still compiles during transition.
+namespace a3ds = dsbag;
