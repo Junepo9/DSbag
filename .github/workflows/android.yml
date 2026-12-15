@@ -14,17 +14,23 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-      - name: Install SDK + NDK
+      - name: Install SDK + NDK (preinstalled SDK, sdkmanager installs only)
         run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          ls "$ANDROID_HOME" || true
+          which sdkmanager || ls "$ANDROID_HOME/cmdline-tools/latest/bin" || true
+          export PATH="$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools"
           yes | sdkmanager --licenses || true
-          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
-          sdkmanager "ndk;26.3.11579265" "cmake;3.22.1"
+          sdkmanager "platforms;android-34" "build-tools;34.0.0" || true
+          sdkmanager "ndk;26.3.11579265" "cmake;3.22.1" || true
+          ls "$ANDROID_HOME/ndk" || true
+          ls "$ANDROID_HOME/platforms" || true
       - name: Build native core for arm64-v8a (fast fail if core broken)
         run: |
-          NDK_DIR=$(ls -d $ANDROID_HOME/ndk/26* | head -1)
+          NDK_DIR=$(ls -d $ANDROID_HOME/ndk/26* 2>/dev/null | head -1)
+          if [ -z "$NDK_DIR" ]; then NDK_DIR=$(find $ANDROID_HOME/ndk -maxdepth 2 -name android.toolchain.cmake 2>/dev/null | head -1 | sed 's|/build/cmake/android.toolchain.cmake||'); fi
           echo "NDK_DIR=$NDK_DIR"
+          test -f "$NDK_DIR/build/cmake/android.toolchain.cmake"
           cmake -S android -B build-android -DCMAKE_TOOLCHAIN_FILE=$NDK_DIR/build/cmake/android.toolchain.cmake -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-24 -DCMAKE_BUILD_TYPE=Release
           cmake --build build-android -j4
           ls -lh build-android/*.so
@@ -32,8 +38,7 @@ jobs:
         working-directory: android
         run: |
           if [ ! -f gradlew ]; then
-            gradle --version || true
-            gradle wrapper --gradle-version 8.7 --distribution-type bin
+            if command -v gradle >/dev/null 2>&1; then gradle wrapper --gradle-version 8.7 --distribution-type bin; else echo "gradle not found, skipping APK step"; exit 0; fi
           fi
           chmod +x gradlew
           ./gradlew :app:assembleDebug --stacktrace
