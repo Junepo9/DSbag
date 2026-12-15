@@ -53,6 +53,7 @@ struct Bus {
   Timer t9[4]{}, t7[4]{};
   uint32_t ipcSync = 0;
   uint8_t wramShare = 2;
+  uint16_t vcount = 0; // scanline counter, serviced by System::runFrame()
   uint32_t busKey() const { return keyHeld; }
   uint32_t rtcRead();
   uint8_t* vramPtr(uint32_t addr);
@@ -117,5 +118,4 @@ struct System {
 int cpuStep(Cpu& c, Bus& b, int cycles);
 bool writePPM(const char* path, const uint16_t* fb, bool sub);
 } // namespace dsbag
-// Back-compat alias so old #include "a3ds.h" code still compiles during transition.
 namespace a3ds = dsbag;
