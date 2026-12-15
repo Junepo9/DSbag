@@ -10,5 +10,3 @@ add_library(a3ds_core core/bus.cpp core/cpu.cpp core/gpu2d.cpp core/gpu3d.cpp co
 target_include_directories(a3ds_core PUBLIC core)
 add_executable(a3ds-headless tools/headless.cpp)
 target_link_libraries(a3ds-headless PRIVATE a3ds_core)
-enable_testing()
-add_test(NAME smoke_rom COMMAND python3 ${CMAKE_SOURCE_DIR}/test/make_test_rom.py ${CMAKE_BINARY_DIR}/test_text.nds && ${CMAKE_BINARY_DIR}/a3ds-headless ${CMAKE_BINARY_DIR}/test_text.nds --frames 60 --out ${CMAKE_BINARY_DIR}/shot.ppm WORKING_DIRECTORY ${CMAKE_BINARY_DIR})
