@@ -4,7 +4,7 @@
 namespace dsbag {
 static void ident(float*m){ for(int i=0;i<16;i++) m[i]=(i%5==0)?1.f:0.f; }
 static void mulm(const float*a,const float*b,float*o){ float t[16]{}; for(int r=0;r<4;r++) for(int c=0;c<4;c++){ float s=0; for(int k=0;k<4;k++) s+=a[r*4+k]*b[k*4+c]; t[r*4+c]=s; } memcpy(o,t,sizeof(t)); }
-static void apply(const float*m,float x,float y,float z,float w,float* o){ o[0]=m[0]*x+m[1]*y+m[2]*z+m[3]*w; o[1]=m[4]*x+m[5]*y+m[6]*z+m[7]*w; o[2]=m[8]*x+m[9]*y+m[10]*z+m[11]*w; o[3]=m[12]*x+m[13]*y+m[14]*z+m[15]*w; }
+static void applyMtx(const float*m,float x,float y,float z,float w,float* o){ o[0]=m[0]*x+m[1]*y+m[2]*z+m[3]*w; o[1]=m[4]*x+m[5]*y+m[6]*z+m[7]*w; o[2]=m[8]*x+m[9]*y+m[10]*z+m[11]*w; o[3]=m[12]*x+m[13]*y+m[14]*z+m[15]*w; }
 void Gpu3D::reset(){ ident(proj); ident(clip); ident(posMtx); ident(vecMtx); for(int i=0;i<32;i++){ ident(stackPos[i]); ident(stackVec[i]); ident(stackClip[i]); } pending.clear(); vcount=0; inPrim=false; gxState=0; gxGot=0; fifoCnt=0; fb.fill(0x7FFF); depth.fill(0xFFFF); }
 void Gpu3D::writeReg(uint32_t off,uint32_t v){ io[(off>>2)&0x3FF]=v; }
 static int gxParamCount(uint32_t cmd){
@@ -34,7 +34,7 @@ void Gpu3D::gxFifoWrite(uint32_t v){
   if(gxGot>=gxParamsLeft){ gxExecute(gxCmd,gxParams,gxGot); gxState=0; gxGot=0; gxParamsLeft=0; }
 }
 void Gpu3D::pushVert(float x,float y,float z){
-  Vert nv; float o[4],oc[4]; apply(posMtx,x,y,z,1,o); apply(clip,o[0],o[1],o[2],o[3],oc);
+  Vert nv; float o[4],oc[4]; applyMtx(posMtx,x,y,z,1,o); applyMtx(clip,o[0],o[1],o[2],o[3],oc);
   nv.x=oc[0]; nv.y=oc[1]; nv.z=oc[2]; nv.w=oc[3]; nv.col=polyCol;
   if(vcount<1024) vbuf[vcount++]=nv;
   flushPrim();
