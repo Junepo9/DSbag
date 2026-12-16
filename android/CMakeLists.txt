@@ -6,3 +6,4 @@ add_library(dsbag_core STATIC ../core/bus.cpp ../core/cpu.cpp ../core/gpu2d.cpp 
 target_include_directories(dsbag_core PUBLIC ../core)
 add_library(dsbag SHARED jni_bridge.cpp)
 target_link_libraries(dsbag PRIVATE dsbag_core log)
+set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/jniLibs/${ANDROID_ABI})
