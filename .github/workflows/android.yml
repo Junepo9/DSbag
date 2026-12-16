@@ -12,7 +12,7 @@ concurrency:
 jobs:
   build-apk:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - name: Set up Java 17
@@ -20,38 +20,52 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Install SDK + NDK (preinstalled SDK, sdkmanager installs only)
+      - name: Show Android SDK environment
         run: |
-          set -x
           echo "ANDROID_HOME=$ANDROID_HOME"
           echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
-          ls -la "$ANDROID_HOME" || true
-          export PATH="$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools"
-          which sdkmanager || true
-          yes | sdkmanager --licenses || true
-          sdkmanager "platforms;android-34" "build-tools;34.0.0" || true
-          sdkmanager "ndk;26.3.11579265" "cmake;3.22.1" || true
-          echo "--- ndk dir ---"; ls -la "$ANDROID_HOME/ndk" || true
-          echo "--- platforms ---"; ls -la "$ANDROID_HOME/platforms" || true
-      - name: Build native core for arm64-v8a (fast fail if core broken)
+          ls -la "${ANDROID_HOME:-$HOME/android-sdk}" 2>/dev/null || echo "ANDROID_HOME dir not found"
+      - name: Install Android SDK components + NDK
         run: |
-          set -x
-          TOOLCHAIN=$(find "$ANDROID_HOME" -name android.toolchain.cmake 2>/dev/null | head -1)
+          set -e
+          export ANDROID_HOME="${ANDROID_HOME:-$HOME/android-sdk}"
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
+          mkdir -p "$ANDROID_HOME"
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
+          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0" "ndk;26.3.11579265" "cmake;3.22.1"
+          echo "--- installed components ---"
+          sdkmanager --list_installed | grep -E 'ndk|cmake|platforms|build-tools' || true
+      - name: Locate NDK toolchain
+        id: ndk
+        run: |
+          set -e
+          export ANDROID_HOME="${ANDROID_HOME:-$HOME/android-sdk}"
+          TOOLCHAIN="$(find "$ANDROID_HOME/ndk" -maxdepth 4 -name android.toolchain.cmake 2>/dev/null | head -1)"
           echo "TOOLCHAIN=$TOOLCHAIN"
-          if [ -z "$TOOLCHAIN" ]; then echo "::error::NDK toolchain not found under $ANDROID_HOME"; ls -R "$ANDROID_HOME/ndk" 2>/dev/null | head -100; exit 1; fi
-          cmake -S android -B build-android -DCMAKE_TOOLCHAIN_FILE=$TOOLCHAIN -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-24 -DCMAKE_BUILD_TYPE=Release
-          cmake --build build-android -j4
+          if [ -z "$TOOLCHAIN" ]; then
+            echo "::error::android.toolchain.cmake not found"
+            find "$ANDROID_HOME/ndk" -maxdepth 4 -type f 2>/dev/null | head -100 || true
+            exit 1
+          fi
+          echo "toolchain=$TOOLCHAIN" >> "$GITHUB_OUTPUT"
+      - name: Build native core (arm64-v8a shared lib)
+        run: |
+          set -e
+          TOOLCHAIN="${{ steps.ndk.outputs.toolchain }}"
+          echo "Using toolchain: $TOOLCHAIN"
+          cmake -S android -B build-android -DCMAKE_TOOLCHAIN_FILE="$TOOLCHAIN" -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-29 -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-android -j$(nproc)
           ls -lh build-android/*.so
       - name: Generate Gradle wrapper and build debug APK
         working-directory: android
         run: |
-          set -x
+          set -e
           if [ ! -f gradlew ]; then
-            if command -v gradle >/dev/null 2>&1; then gradle wrapper --gradle-version 8.7 --distribution-type bin; else echo "gradle not found, skipping APK step"; exit 0; fi
+            if command -v gradle >/dev/null 2>&1; then gradle wrapper --gradle-version 8.7 --distribution-type bin; else curl -fsSL https://services.gradle.org/distributions/gradle-8.7-bin.zip -o /tmp/gradle.zip && unzip -q /tmp/gradle.zip -d /tmp/gradle-home && /tmp/gradle-home/gradle-8.7/bin/gradle wrapper --gradle-version 8.7 --distribution-type bin; fi
           fi
           chmod +x gradlew
           ./gradlew :app:assembleDebug --stacktrace
-      - name: Upload APK
+      - name: Upload APK + native libs
         uses: actions/upload-artifact@v4
         if: always()
         with:
